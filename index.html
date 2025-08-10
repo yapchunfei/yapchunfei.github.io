@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fragile Allegiance Prototype using Three.js</title>
+    <style>
+        body { margin: 0; overflow: hidden; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.167.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.167.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // Set up scene, camera, and renderer
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Add orbit controls for navigation
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // Add ambient light and point light
+        const ambientLight = new THREE.AmbientLight(0x404040);
+        scene.add(ambientLight);
+        const pointLight = new THREE.PointLight(0xffffff, 1, 1000);
+        pointLight.position.set(50, 50, 50);
+        scene.add(pointLight);
+
+        // Create starfield background
+        const starGeometry = new THREE.BufferGeometry();
+        const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+        const starVertices = [];
+        for (let i = 0; i < 10000; i++) {
+            const x = THREE.MathUtils.randFloatSpread(2000);
+            const y = THREE.MathUtils.randFloatSpread(2000);
+            const z = THREE.MathUtils.randFloatSpread(2000);
+            starVertices.push(x, y, z);
+        }
+        starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+
+        // Create asteroids (simple spheres for prototype)
+        const asteroids = [];
+        const asteroidGeometry = new THREE.SphereGeometry(5, 16, 16);
+        const asteroidMaterial = new THREE.MeshStandardMaterial({ color: 0x8b4513, roughness: 1 });
+        for (let i = 0; i = 20; i++) {  // 20 asteroids
+            const asteroid = new THREE.Mesh(asteroidGeometry, asteroidMaterial);
+            asteroid.position.set(
+                Math.random() * 400 - 200,
+                Math.random() * 400 - 200,
+                Math.random() * 400 - 200
+            );
+            asteroid.rotation.set(
+                Math.random() * Math.PI,
+                Math.random() * Math.PI,
+                Math.random() * Math.PI
+            );
+            asteroid.userData = { type: 'asteroid', resources: Math.floor(Math.random() * 100) + 50 };  // Simulate resources
+            scene.add(asteroid);
+            asteroids.push(asteroid);
+        }
+
+        // Create player ship (simple cone for prototype)
+        const shipGeometry = new THREE.ConeGeometry(2, 5, 32);
+        const shipMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+        const ship = new THREE.Mesh(shipGeometry, shipMaterial);
+        ship.position.set(0, 0, 0);
+        ship.rotation.x = Math.PI / 2;  // Orient the cone
+        scene.add(ship);
+
+        // Basic interaction: Raycaster for selecting asteroids
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let selectedAsteroid = null;
+
+        function onMouseClick(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(asteroids);
+            if (intersects.length > 0) {
+                const asteroid = intersects[0].object;
+                selectedAsteroid = asteroid;
+                alert(`Asteroid selected! Resources available: ${asteroid.userData.resources}`);
+                // In a full game, this could trigger mining or building
+            }
+        }
+
+        window.addEventListener('click', onMouseClick);
+
+        // Position camera
+        camera.position.z = 100;
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            // Rotate asteroids slowly
+            asteroids.forEach(asteroid => {
+                asteroid.rotation.x += 0.001;
+                asteroid.rotation.y += 0.002;
+            });
+            // Simple ship movement (WASD keys - basic for prototype)
+            const speed = 0.5;
+            if (keys.w) ship.position.z -= speed;
+            if (keys.s) ship.position.z += speed;
+            if (keys.a) ship.position.x -= speed;
+            if (keys.d) ship.position.x += speed;
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Basic keyboard controls
+        const keys = {};
+        window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+        window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
